@@ -1,18 +1,18 @@
-local store = loading_list['GATES_STAFF_WEAPON'].store
-local filter = {type = 'weapon', subtype = 'staff', id = true, tome_drops = 'store'}
-if _G.type(store.filters) == 'function' then
-    store.filters = {store.filters()}
- end
-table.insert(store.filters, filter)
---- Increase the number of items to make up for the variety.
-store.nb_fill = (store.nb_fill or 4) + 2
+-- Stock a couple more staves in the staff stores, to make up for the wider
+-- variety of staves this addon adds.
+local staff_filter = {type = 'weapon', subtype = 'staff', id = true, tome_drops = 'store'}
 
-local store = loading_list['STAFF_WEAPON'].store -- luacheck: ignore 411
-local filter = {type = 'weapon', subtype = 'staff', id = true, tome_drops = 'store'} -- luacheck: ignore 411
-if _G.type(store.filters) == 'function' then
-    store.filters = {store.filters()}
- end
-table.insert(store.filters, filter)
---- Increase the number of items to make up for the variety.
-store.nb_fill = (store.nb_fill or 4) + 2
-
+for _, store_name in ipairs{'STAFF_WEAPON', 'GATES_STAFF_WEAPON'} do
+	local def = loading_list[store_name]
+	local store = def and def.store
+	if store then
+		-- A store picks one of its filters at random for each item, so a
+		-- function (one filter) becomes a list we can add to.
+		if type(store.filters) == 'function' then
+			store.filters = {store.filters()}
+		end
+		store.filters = store.filters or {}
+		table.insert(store.filters, table.clone(staff_filter))
+		store.nb_fill = (store.nb_fill or 4) + 2
+	end
+end

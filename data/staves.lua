@@ -1,6 +1,20 @@
 local Stats = require "engine.interface.ActorStats"
 local DamageType = require "engine.DamageType"
 
+-- Make a staff with one of these egos look one-handed, like the game's own
+-- "short " staff ego does: the 1H sprite on the character and the 1H
+-- inventory icon. It runs once all egos are applied.
+-- It must not use upvalues: the game saves item functions with string.dump,
+-- which drops them.
+local function short_staff_look(e)
+	if e.moddable_tile and e.moddable_tile:find("_hand_08_0[1-5]$") then
+		e.moddable_tile = e.moddable_tile:gsub("_hand_08_0([1-5])$", "_hand_08_0%1_1h")
+	end
+	if e.image and e.image:find("staff_") and not e.image:find("_1h%.png$") then
+		e.image = e.image:gsub("%.png$", "_1h.png")
+	end
+end
+
 newEntity{
 	power_source = {technique=true},
 	name = "cruel short ", prefix=true, instant_resolve=true, dual_wieldable = true,
@@ -18,11 +32,7 @@ newEntity{
 		combat_spellcrit = resolvers.mbonus_material(5, 5),
 		combat_critical_power = resolvers.mbonus_material(5, 5),
 	},
-	resolvers.genericlast(function(e)
-		if e.moddable_tile:find("_hand_08_0[1-5]") then
-			e.moddable_tile = e.moddable_tile:gsub("_hand_08_0([1-5])", "_hand_08_0%1_1h")
-		end
-	end),
+	resolvers.genericlast(short_staff_look),
 }
 
 newEntity{
@@ -43,11 +53,7 @@ newEntity{
 		combat_spellpower = resolvers.mbonus_material(3, 2),
 	},
 	resolvers.command_staff(),
-	resolvers.genericlast(function(e)
-		if e.moddable_tile:find("_hand_08_0[1-5]") then
-			e.moddable_tile = e.moddable_tile:gsub("_hand_08_0([1-5])", "_hand_08_0%1_1h")
-		end
-	end),
+	resolvers.genericlast(short_staff_look),
 }
 
 newEntity{
@@ -66,11 +72,7 @@ newEntity{
 	wielder = {
 		spellsurge_on_crit = resolvers.mbonus_material(5, 2),
 	},
-	resolvers.genericlast(function(e)
-		if e.moddable_tile:find("_hand_08_0[1-5]") then
-			e.moddable_tile = e.moddable_tile:gsub("_hand_08_0([1-5])", "_hand_08_0%1_1h")
-		end
-	end),
+	resolvers.genericlast(short_staff_look),
 }
 
 newEntity{
@@ -89,17 +91,13 @@ newEntity{
 	},
 	wielder = {
 		combat_spellpower = resolvers.mbonus_material(7, 3),
-		life_regen = resolvers.mbonus_material(10, 5, function(e, v) v=v/10 return 0, v end), -- luacheck: ignore 212
-		healing_factor = resolvers.mbonus_material(10, 10, function(e, v) v=v/100 return 0, v end), -- luacheck: ignore 212
+		life_regen = resolvers.mbonus_material(10, 5, function(e, v) v=v/10 return 0, v end),
+		healing_factor = resolvers.mbonus_material(10, 10, function(e, v) v=v/100 return 0, v end),
 		inc_stats = {
 			[Stats.STAT_CON] = resolvers.mbonus_material(4, 3),
-			},
+		},
 	},
-	resolvers.genericlast(function(e)
-		if e.moddable_tile:find("_hand_08_0[1-5]") then
-			e.moddable_tile = e.moddable_tile:gsub("_hand_08_0([1-5])", "_hand_08_0%1_1h")
-		end
-	end),
+	resolvers.genericlast(short_staff_look),
 }
 
 newEntity{
@@ -124,11 +122,7 @@ newEntity{
 			[DamageType.FIRE] = resolvers.mbonus_material(10, 15),
 		},
 	},
-	resolvers.genericlast(function(e)
-		if e.moddable_tile:find("_hand_08_0[1-5]") then
-			e.moddable_tile = e.moddable_tile:gsub("_hand_08_0([1-5])", "_hand_08_0%1_1h")
-		end
-	end),
+	resolvers.genericlast(short_staff_look),
 }
 
 newEntity{
@@ -145,7 +139,7 @@ newEntity{
 	combat = {
 		accuracy_effect_scale = 0.5,
 		special_on_hit = {
-			desc=function(self, who, special) -- luacheck: ignore 212
+			desc=function(self, who, special)
 				local dam = special.arc(who)
 				return ("#LIGHT_GREEN#25%%#LAST# chance for lightning to strike from the target to a second target dealing #VIOLET#%d#LAST# damage"):tformat(dam)
 			end,
@@ -154,35 +148,31 @@ newEntity{
 				return dam
 			end,
 			on_kill=1,
-			fct=function(combat, who, target, dam, special) -- luacheck: ignore 212
+			fct=function(combat, who, target, dam, special)
 				if not rng.percent(25) then return end
 				local tgts = {}
 				local x, y = target.x, target.y
 				local grids = core.fov.circle_grids(x, y, 10, true)
 				local tg = {type="beam", range=10, friendlyfire=false, x=target.x, y=target.y}
-				for x, yy in pairs(grids) do for y, _ in pairs(grids[x]) do -- luacheck: ignore 212, ignore 421
-					local a = game.level.map(x, y, engine.Map.ACTOR)
-					if a and a ~= target and who:reactionToward(a) < 0 and who:canProject(tg, x, y) then
+				for gx, ys in pairs(grids) do for gy in pairs(ys) do
+					local a = game.level.map(gx, gy, engine.Map.ACTOR)
+					if a and a ~= target and who:reactionToward(a) < 0 and who:canProject(tg, gx, gy) then
 						tgts[#tgts+1] = a
 					end
 				end end
 
-				-- Randomly take targets
-				local target2 = (#tgts >= 0) and rng.table(tgts) or target
-				local dam = who:spellCrit(special.arc(who)) -- luacheck: ignore 212, ignore 412
+				-- Pick a random second target, or strike the first target again
+				local target2 = rng.table(tgts) or target
+				local arc_dam = who:spellCrit(special.arc(who))
 
-				if target2 ~= target then who:project({type="hit"}, target.x, target.y, engine.DamageType.LIGHTNING, dam) end
-				who:project(tg, target2.x, target2.y, engine.DamageType.LIGHTNING, dam)
+				if target2 ~= target then who:project({type="hit"}, target.x, target.y, engine.DamageType.LIGHTNING, arc_dam) end
+				who:project(tg, target2.x, target2.y, engine.DamageType.LIGHTNING, arc_dam)
 				game.level.map:particleEmitter(x, y, math.max(math.abs(target2.x-x), math.abs(target2.y-y)), "lightning", {tx=target2.x-x, ty=target2.y-y})
 				game:playSoundNear(who, "talents/lightning")
 			end
 		},
-		resolvers.genericlast(function(e)
-			if e.moddable_tile:find("_hand_08_0[1-5]") then
-				e.moddable_tile = e.moddable_tile:gsub("_hand_08_0([1-5])", "_hand_08_0%1_1h")
-			end
-		end),
 	},
+	resolvers.genericlast(short_staff_look),
 }
 
 newEntity{
@@ -206,11 +196,7 @@ newEntity{
 			target:setEffect(target.EFF_CRIPPLE, 4, {src=who, apply_power=who:combatAttack(combat)})
 		end},
 	},
-	resolvers.genericlast(function(e)
-		if e.moddable_tile:find("_hand_08_0[1-5]") then
-			e.moddable_tile = e.moddable_tile:gsub("_hand_08_0([1-5])", "_hand_08_0%1_1h")
-		end
-	end),
+	resolvers.genericlast(short_staff_look),
 }
 
 newEntity{
@@ -218,7 +204,7 @@ newEntity{
 	name = "crushing short ", prefix=true, instant_resolve=true, dual_wieldable = true,
 	slot_forbid = false,
 	twohanded = false,
-	keywords = {shearing=true, short=true},
+	keywords = {crushing=true, short=true},
 	level_range = {20, 50},
 	greater_ego = 1,
 	encumber = -2,
@@ -234,9 +220,5 @@ newEntity{
 			['all'] = resolvers.mbonus_material(5, 3),
 		},
 	},
-	resolvers.genericlast(function(e)
-		if e.moddable_tile:find("_hand_08_0[1-5]") then
-			e.moddable_tile = e.moddable_tile:gsub("_hand_08_0([1-5])", "_hand_08_0%1_1h")
-		end
-	end),
+	resolvers.genericlast(short_staff_look),
 }

@@ -1,6 +1,7 @@
 # More 1H Staves
 
 - [More 1H Staves](#more-1h-staves)
+  - [Testing](#testing)
   - [Changelog](#changelog)
 
 ---
@@ -12,6 +13,10 @@ This addon for [Tales of Maj'Eyal](https://te4.org/) adds more 1H staves with mo
 [Download](https://te4.org/games/addons/tome/more1hstaves)
 
 [Forum](https://forums.te4.org/viewtopic.php?f=50&t=52029)
+
+## Testing
+
+See [TESTING.md](TESTING.md) for how the addon is tested and how to run the checks.
 
 ## Changelog
 

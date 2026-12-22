@@ -56,6 +56,8 @@ If the imitation goes stale, the two disagree.
 
 **Read the game's files, don't start the game.** ToME's archives (`.team`, `.teae`) are zip files. `tests/support/gamecode.lua` reads single files from them with Windows' own `tar`. No game code is copied into this repo.
 
+**Fail quickly, and say what broke.** LuaUnit's own text checks, such as `assertStrContains`, put the whole text in the message, and can take minutes to report a failure in a large ToME file. Checks on ToME's text use `gamecode.assertHas` instead. No test needs one yet. LuaUnit's checks are fine for short texts, such as an item's name.
+
 ## Decisions
 
 | Decision | Why |
@@ -72,7 +74,7 @@ If the imitation goes stale, the two disagree.
 A new ego needs no new test: the tests in `short_staves.lua` cover every ego the addon adds.
 
 1. Add other tests to `tests/cases/short_staves.lua`, or to `special_effects.lua` for what an ego does in combat. Either way they run in both suites. Put a new test file in `tests/cases`, say at the top which suites it runs in, and add it to them in `tests/run.lua`.
-2. If it needs a new stub, keep it to a few lines, and let the `real` world use ToME's own code for it.
+2. If it needs a new stub, keep it to a few lines, and let the `real` world use ToME's own code for it. To check what one of ToME's files contains, use `gamecode.assertHas`.
 3. **Break the addon on purpose and check that the test fails.** For a bug fix, check that it fails without the fix.
 
 If an integration test fails after a ToME update and the unit tests pass, ToME's code no longer behaves like the imitation, or now uses something the tests don't stub. The message names the ego, store or ToME file involved. Fix the addon and the tests' stand-ins together, then playtest that feature.

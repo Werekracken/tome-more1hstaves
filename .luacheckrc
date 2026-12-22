@@ -6,6 +6,7 @@ max_line_length = false
 exclude_files = {
   ".luarocks",
   ".install",
+  "tests/vendor",
 }
 
 -- Hook and item callbacks get arguments fixed by the game (self, data, who,

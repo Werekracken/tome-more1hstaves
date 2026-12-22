@@ -20,6 +20,7 @@ See [TESTING.md](TESTING.md) for how the addon is tested and how to run the chec
 
 ## Changelog
 
+- v1.0.9 Fixed random artifact staves with several 1H egos: they no longer lose too much weight (it could go below 0), and one that also has the base game's "short" or "magewarrior's short" ego no longer ends up with a missing image.
 - v1.0.8 Updated for ToME 1.7.6. Short staves added by this addon now also use the 1H inventory icon, like the base game's "short" staves. Fixed the "crushing short" ego showing the "shearing" keyword in short item names.
 - v1.0.7 Added the "short" keyword to all 1h staves in this addon (the magewarrior's short staff in the basegame still doesn't have the keyword). Made short staves added by this addon look like short staves on the character when equipped, just like the "magewarrior's short" and "short" staves in the basegame look.
 - v1.0.6 Reduced the weight of the 1H staves from 5 to 3, but only in these egos in the addon. This does not apply to the 1H staff egos already in the game: prefix = "short ", and prefix = "magewarrior's short ".

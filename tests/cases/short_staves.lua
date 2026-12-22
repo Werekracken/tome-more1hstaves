@@ -67,13 +67,24 @@ return function(newWorld)
 		end
 	end
 
-	-- Random artifacts can get several of the addon's egos. There's no image ending in _1h_1h.
-	function tests.test_a_staff_with_several_of_the_egos_still_has_a_one_handed_look()
+	-- Random artifacts can have several of the addon's and ToME's short egos. There's no image ending in _1h_1h.
+	function tests.test_a_staff_with_several_short_egos_looks_and_weighs_the_same_as_with_one()
 		local world = newWorld()
-		local egos, short = addedEgos(world), world.staff(1, "short ")
-		local staff = world.staff(1, egos[1].name, egos[2].name)
-		lu.assertEquals(staff.image, short.image)
-		lu.assertEquals(staff.moddable_tile, short.moddable_tile)
+		local short, egos = world.staff(1, "short "), addedEgos(world)
+		local combinations = {{egos[1].name, egos[2].name, egos[3].name}}
+		for _, ego in ipairs(egos) do
+			for _, other in ipairs{"short ", "magewarrior's short "} do
+				combinations[#combinations+1] = {ego.name, other}
+				combinations[#combinations+1] = {other, ego.name}
+			end
+		end
+		for _, names_used in ipairs(combinations) do
+			local staff = world.staff(1, unpack(names_used))
+			local where = table.concat(names_used, "+")
+			lu.assertEquals(staff.image, short.image, where)
+			lu.assertEquals(staff.moddable_tile, short.moddable_tile, where)
+			lu.assertEquals(staff.encumber, world.staff(1, egos[1].name).encumber, where)
+		end
 	end
 
 	-- ToME saves an item's functions without their upvalues, so using one is an error after loading a game.

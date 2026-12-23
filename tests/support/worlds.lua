@@ -72,9 +72,12 @@ function M.simple()
 			e.moddable_tile = e.moddable_tile.."_1h"
 		end),
 	}
+	local magewarrior = copy(short) -- unlike "short ", it doesn't change the image
+	magewarrior.name, magewarrior.keywords = "magewarrior's short ", {magewarrior = true}
+	magewarrior[1] = resolvers.genericlast(function(e) e.moddable_tile = e.moddable_tile.."_1h" end)
 	local staff_filter = {type = "weapon", subtype = "staff", id = true, tome_drops = "store"}
 	local files = {
-		[EGO_FILE] = {{name = "cruel ", prefix = true, rarity = 3, level_range = {1, 50}, keywords = {cruel = true}}, short},
+		[EGO_FILE] = {{name = "cruel ", prefix = true, rarity = 3, level_range = {1, 50}, keywords = {cruel = true}}, short, magewarrior},
 		[OTHER_EGO_FILE] = {{name = "arcing ", prefix = true}},
 		[STORE_FILE] = {
 			{define_as = "STAFF_WEAPON", store = {nb_fill = 4, filters = function() return copy(staff_filter) end}},
@@ -144,6 +147,8 @@ function M.simple()
 			ego.name, ego.rarity, ego.level_range = nil, nil, nil
 			merge(e, ego)
 			e.name = name..e.name
+			e.ego_list = e.ego_list or {}
+			table.insert(e.ego_list, {world.ego(name)})
 		end
 		for i, r in ipairs(e) do last[r.__resolver](e, r[1]) e[i] = nil end
 		return e
@@ -246,15 +251,20 @@ local function loadRealWorld(gamecode)
 		base_level = 1, specific_base_level = {}, object_list = Object:loadList("/data/general/objects/staves.lua"),
 	}, {__index = Zone})
 
-	-- ToME picks and applies the first ego, as it does for loot and shops. Any others are added on top, as
-	-- random artifacts get theirs.
-	function world.staff(tier, first, ...)
-		local ego_filter = first and {tries = {{name = first}}} or {tries = {}}
+	-- ToME picks and applies a single ego, as it does for loot and shops. Several are added to a finished
+	-- staff together, as ToME does for random artifacts.
+	function world.staff(tier, ...)
+		local names = {...}
+		local one = #names == 1 and names[1]
 		local o = assert(zone:makeEntity(level, "object", {
-			special = function(e) return e.material_level == tier end, ego_filter = ego_filter,
+			special = function(e) return e.material_level == tier end,
+			ego_filter = {tries = {one and {name = one} or nil}},
 		}, nil, true), "ToME has no staff of tier "..tier)
-		assert(not first or o.egoed, "ToME can't pick the ego '"..tostring(first).."'")
-		for _, name in ipairs{...} do zone:applyEgo(o, world.ego(name), "object") end
+		if one then
+			assert(o.egoed, "ToME can't pick the ego '"..one.."'")
+			return o
+		end
+		for _, name in ipairs(names) do zone:applyEgo(o, world.ego(name), "object") end
 		o:resolve()
 		o:resolve(nil, true)
 		return o

@@ -4,15 +4,28 @@ local DamageType = require "engine.DamageType"
 -- Make a staff with one of these egos look one-handed, like the game's own
 -- "short " staff ego does: the 1H sprite on the character and the 1H
 -- inventory icon. It runs once all egos are applied.
+-- Random artifacts can have several short egos, in any order. The game's own
+-- add "_1h" without checking for it, so leave what they change to them, and
+-- don't let the weight drop below that of a staff with one of these egos.
 -- It must not use upvalues: the game saves item functions with string.dump,
 -- which drops them.
-local function short_staff_look(e)
-	if e.moddable_tile and e.moddable_tile:find("_hand_08_0[1-5]$") then
+local function finish_short_staff(e)
+	local game_sprite, game_icon = false, false
+	for _, ego in ipairs(e.ego_list or {}) do
+		local name = ego[1].name
+		if name == "short " then
+			game_sprite, game_icon = true, true
+		elseif name == "magewarrior's short " then
+			game_sprite = true
+		end
+	end
+	if not game_sprite and e.moddable_tile and e.moddable_tile:find("_hand_08_0[1-5]$") then
 		e.moddable_tile = e.moddable_tile:gsub("_hand_08_0([1-5])$", "_hand_08_0%1_1h")
 	end
-	if e.image and e.image:find("staff_") and not e.image:find("_1h%.png$") then
+	if not game_icon and e.image and e.image:find("staff_") and not e.image:find("_1h%.png$") then
 		e.image = e.image:gsub("%.png$", "_1h.png")
 	end
+	if e.encumber and e.encumber < 3 then e.encumber = 3 end
 end
 
 newEntity{
@@ -32,7 +45,7 @@ newEntity{
 		combat_spellcrit = resolvers.mbonus_material(5, 5),
 		combat_critical_power = resolvers.mbonus_material(5, 5),
 	},
-	resolvers.genericlast(short_staff_look),
+	resolvers.genericlast(finish_short_staff),
 }
 
 newEntity{
@@ -53,7 +66,7 @@ newEntity{
 		combat_spellpower = resolvers.mbonus_material(3, 2),
 	},
 	resolvers.command_staff(),
-	resolvers.genericlast(short_staff_look),
+	resolvers.genericlast(finish_short_staff),
 }
 
 newEntity{
@@ -72,7 +85,7 @@ newEntity{
 	wielder = {
 		spellsurge_on_crit = resolvers.mbonus_material(5, 2),
 	},
-	resolvers.genericlast(short_staff_look),
+	resolvers.genericlast(finish_short_staff),
 }
 
 newEntity{
@@ -97,7 +110,7 @@ newEntity{
 			[Stats.STAT_CON] = resolvers.mbonus_material(4, 3),
 		},
 	},
-	resolvers.genericlast(short_staff_look),
+	resolvers.genericlast(finish_short_staff),
 }
 
 newEntity{
@@ -122,7 +135,7 @@ newEntity{
 			[DamageType.FIRE] = resolvers.mbonus_material(10, 15),
 		},
 	},
-	resolvers.genericlast(short_staff_look),
+	resolvers.genericlast(finish_short_staff),
 }
 
 newEntity{
@@ -172,7 +185,7 @@ newEntity{
 			end
 		},
 	},
-	resolvers.genericlast(short_staff_look),
+	resolvers.genericlast(finish_short_staff),
 }
 
 newEntity{
@@ -196,7 +209,7 @@ newEntity{
 			target:setEffect(target.EFF_CRIPPLE, 4, {src=who, apply_power=who:combatAttack(combat)})
 		end},
 	},
-	resolvers.genericlast(short_staff_look),
+	resolvers.genericlast(finish_short_staff),
 }
 
 newEntity{
@@ -220,5 +233,5 @@ newEntity{
 			['all'] = resolvers.mbonus_material(5, 3),
 		},
 	},
-	resolvers.genericlast(short_staff_look),
+	resolvers.genericlast(finish_short_staff),
 }
